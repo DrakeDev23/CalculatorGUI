@@ -103,7 +103,7 @@ class ATMGUI:
         try:
             amount = float(self.amount_entry.get())
             if self.account.deposit(amount):
-                messagebox.showinfo("Success", "Deposit successful")
+                messagebox.showinfo("Success", "Deposit succesful")
                 self.menu_screen()
             else:
                 messagebox.showerror("Error", "Invalid amount")
