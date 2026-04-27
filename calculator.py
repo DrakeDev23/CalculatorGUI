@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import messagebox
-from getpass import getpass  
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 class PIN(ABC):
     @abstractmethod
@@ -26,21 +26,37 @@ class User:
 class BankAccount:
     def __init__(self, balance: float = 0.0):
         self._balance = balance
+        self._transactions = []
 
     def deposit(self, amount: float) -> bool:
         if amount > 0:
             self._balance += amount
+            self._transactions.append({
+                "type": "Deposit",
+                "amount": amount,
+                "balance": self._balance,
+                "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            })
             return True
         return False
 
     def withdraw(self, amount: float) -> bool:
         if 0 < amount <= self._balance:
             self._balance -= amount
+            self._transactions.append({
+                "type": "Withdrawal",
+                "amount": amount,
+                "balance": self._balance,
+                "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            })
             return True
         return False
 
     def get_balance(self) -> float:
         return self._balance
+
+    def get_transactions(self):
+        return self._transactions
 
 class ATMGUI:
     def __init__(self, root, user, account):
@@ -49,7 +65,7 @@ class ATMGUI:
         self.account = account
 
         self.root.title("ATM System")
-        self.root.geometry("300x300")
+        self.root.geometry("300x350")
 
         self.login_screen()
 
@@ -82,11 +98,12 @@ class ATMGUI:
         tk.Button(self.root, text="Check Balance", command=self.show_balance).pack(pady=5)
         tk.Button(self.root, text="Deposit", command=self.deposit_screen).pack(pady=5)
         tk.Button(self.root, text="Withdraw", command=self.withdraw_screen).pack(pady=5)
+        tk.Button(self.root, text="See Transactions", command=self.transactions_screen).pack(pady=5)
         tk.Button(self.root, text="Exit", command=self.root.quit).pack(pady=5)
 
     def show_balance(self):
         balance = self.account.get_balance()
-        messagebox.showinfo("Balance", f"Balance: ${balance}")
+        messagebox.showinfo("Balance", f"Balance: ${balance:.2f}")
 
     def deposit_screen(self):
         self.clear_screen()
@@ -131,6 +148,35 @@ class ATMGUI:
                 messagebox.showerror("Error", "Insufficient funds or invalid amount")
         except:
             messagebox.showerror("Error", "Enter a valid number")
+
+    def transactions_screen(self):
+        self.clear_screen()
+
+        tk.Label(self.root, text="Transaction History", font=("Arial", 12, "bold")).pack(pady=10)
+
+        frame = tk.Frame(self.root)
+        frame.pack(fill=tk.BOTH, expand=True, padx=10)
+
+        scrollbar = tk.Scrollbar(frame)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        listbox = tk.Listbox(frame, yscrollcommand=scrollbar.set, width=38, height=10)
+        listbox.pack(side=tk.LEFT, fill=tk.BOTH)
+
+        scrollbar.config(command=listbox.yview)
+
+        transactions = self.account.get_transactions()
+        if not transactions:
+            listbox.insert(tk.END, "  No transactions yet.")
+        else:
+            for t in reversed(transactions):
+                sign = "+" if t["type"] == "Deposit" else "-"
+                line = f"  {t['type']}: {sign}${t['amount']:.2f}  |  Bal: ${t['balance']:.2f}"
+                listbox.insert(tk.END, line)
+                listbox.insert(tk.END, f"  {t['time']}")
+                listbox.insert(tk.END, "  " + "-" * 34)
+
+        tk.Button(self.root, text="Back", command=self.menu_screen).pack(pady=8)
 
 
 if __name__ == "__main__":
